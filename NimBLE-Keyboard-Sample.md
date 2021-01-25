@@ -249,21 +249,12 @@ void setup() {
     /** Optional: set the transmit power, default is 3db */
     NimBLEDevice::setPower(ESP_PWR_LVL_P9); /** +9db */
     
-    /** Set the IO capabilities of the device, each option will trigger a different pairing method.
-     *  BLE_HS_IO_DISPLAY_ONLY    - Passkey pairing
-     *  BLE_HS_IO_DISPLAY_YESNO   - Numeric comparison pairing
-     *  BLE_HS_IO_NO_INPUT_OUTPUT - DEFAULT setting - just works pairing
-     */
-    // NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_ONLY); // use passkey
-    // NimBLEDevice::setSecurityIOCap(BLE_HS_IO_DISPLAY_YESNO); //use numeric comparison
-
     /** 2 different ways to set security - both calls achieve the same result.
      *  no bonding, no man in the middle protection, secure connections.
      *   
      *  These are the default values, only shown here for demonstration.   
      */ 
-    //NimBLEDevice::setSecurityAuth(false, false, true); 
-    NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND /*| BLE_SM_PAIR_AUTHREQ_MITM | BLE_SM_PAIR_AUTHREQ_SC*/);
+    NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND );
 
     pServer = NimBLEDevice::createServer();
     pServer->setCallbacks(new ServerCallbacks());
@@ -295,7 +286,7 @@ void setup() {
     NimBLEService* pHidService = pServer->createService(NimBLEUUID("1812"), 40);
     //HidService-hidInfo
     NimBLECharacteristic* pHidInfoCharacteristic = pHidService->createCharacteristic(
-                                               "2A4A", // HID Information 国？とか？あと何かのフラグ
+                                               "2A4A", // HID Information 国？と何かのフラグ
                                                NIMBLE_PROPERTY::READ
                                               );
     uint8_t country = 0x00;
@@ -357,8 +348,6 @@ void setup() {
                                                NIMBLE_PROPERTY::READ_ENC |
                                                NIMBLE_PROPERTY::WRITE_ENC
                                               );                                      
-    //pInputCharacteristic->setValue();
-    //pInputCharacteristic->setCallbacks(&chrCallbacks);
 
     NimBLEDescriptor* pC01Ddsc2 = pInputCharacteristic2->createDescriptor(
                                                "2908",
