@@ -22,6 +22,7 @@ NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND);
 /**
  * NimBLE-Arduino HID Mouse
  */
+// 参考 : https://gist.github.com/jins-tkomoda/dbc3d02198780a8b2ee2e2f04ba3c92b
 #include <NimBLEDevice.h>
 #include "HIDKeyboardTypes.h"
 #include "HIDTypes.h"
@@ -233,6 +234,7 @@ class DescriptorCallbacks : public NimBLEDescriptorCallbacks {
 };
 
 
+
 /** Define callback instances globally to use for multiple Charateristics \ Descriptors */ 
 static DescriptorCallbacks dscCallbacks;
 static CharacteristicCallbacks chrCallbacks;
@@ -245,27 +247,15 @@ void setup() {
 
     /** sets device name */
     NimBLEDevice::init("NimBLE-Hid");
-
-    /** Optional: set the transmit power, default is 3db */
     NimBLEDevice::setPower(ESP_PWR_LVL_P9); /** +9db */
-    
-    /** 2 different ways to set security - both calls achieve the same result.
-     *  no bonding, no man in the middle protection, secure connections.
-     *   
-     *  These are the default values, only shown here for demonstration.   
-     */ 
-    NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND );
+    NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND);
 
     pServer = NimBLEDevice::createServer();
     pServer->setCallbacks(new ServerCallbacks());
 
     //DeviceInfoService
     NimBLEService* pDeviceInfoService = pServer->createService("180A"); // <-デバイスインフォのUUID
-    //DeviceInfoService-pnp
-    NimBLECharacteristic* pPnpCharacteristic = pDeviceInfoService->createCharacteristic(
-                                               "2A50",
-                                               NIMBLE_PROPERTY::READ
-                                               );
+    NimBLECharacteristic* pPnpCharacteristic = pDeviceInfoService->createCharacteristic("2A50", NIMBLE_PROPERTY::READ);
     uint8_t sig = 0x02;
     uint16_t vid = 0xe502;
     uint16_t pid = 0xa111;
@@ -275,120 +265,75 @@ void setup() {
     pPnpCharacteristic->setCallbacks(&chrCallbacks);
 
     //DeviceInfoService-Manufacturer
-    NimBLECharacteristic* pManufacturerCharacteristic = pDeviceInfoService->createCharacteristic(
-                                               "2A29", // 0x2a29 = メーカー名 
-                                               NIMBLE_PROPERTY::READ
-                                               );
+    NimBLECharacteristic* pManufacturerCharacteristic = pDeviceInfoService->createCharacteristic("2A29", NIMBLE_PROPERTY::READ); // 0x2a29 = メーカー名
     pManufacturerCharacteristic->setValue("NimBLE Community");
     pManufacturerCharacteristic->setCallbacks(&chrCallbacks);
 
     //HidService
     NimBLEService* pHidService = pServer->createService(NimBLEUUID("1812"), 40);
+
     //HidService-hidInfo
-    NimBLECharacteristic* pHidInfoCharacteristic = pHidService->createCharacteristic(
-                                               "2A4A", // HID Information 国？と何かのフラグ
-                                               NIMBLE_PROPERTY::READ
-                                              );
+    NimBLECharacteristic* pHidInfoCharacteristic = pHidService->createCharacteristic("2A4A", NIMBLE_PROPERTY::READ);// HID Information 会社名？とか？あと何かのフラグ
     uint8_t country = 0x00;
     uint8_t flags = 0x01;
     uint8_t info[] = { 0x11, 0x1, country, flags };                                              
     pHidInfoCharacteristic->setValue(info, sizeof(info));
     pHidInfoCharacteristic->setCallbacks(&chrCallbacks);
+
     //HidService-reportMap
-    NimBLECharacteristic* pReportMapCharacteristic = pHidService->createCharacteristic(
-                                               "2A4B", // HID Report Map (ここでHIDのいろいろ設定
-                                               NIMBLE_PROPERTY::READ
-                                              );                                      
+    NimBLECharacteristic* pReportMapCharacteristic = pHidService->createCharacteristic("2A4B",NIMBLE_PROPERTY::READ); // HID Report Map (ここでHIDのいろいろ設定
     pReportMapCharacteristic->setValue((uint8_t*)reportMap, sizeof(reportMap));
     pReportMapCharacteristic->setCallbacks(&chrCallbacks);
-    //HidService-HidControl
-    NimBLECharacteristic* pHidControlCharacteristic = pHidService->createCharacteristic(
-                                               "2A4C", // HID Control Point
-                                               NIMBLE_PROPERTY::WRITE_NR
-                                              );
-    pHidControlCharacteristic->setCallbacks(&chrCallbacks);
-    //HidService-protocolMode
-    NimBLECharacteristic* pProtocolModeCharacteristic = pHidService->createCharacteristic(
-                                               "2A4E", // Protocol Mode
-                                               NIMBLE_PROPERTY::WRITE_NR |
-                                               NIMBLE_PROPERTY::READ
-                                              );    
-	const uint8_t pMode[] = { 0x01 }; // 0: Boot Protocol 1: Rport Protocol
-	pProtocolModeCharacteristic->setValue((uint8_t*) pMode, 1);                    
-    pProtocolModeCharacteristic->setCallbacks(&chrCallbacks);
-    //HidService-input
-    pInputCharacteristic = pHidService->createCharacteristic(
-                                               "2A4D", // Report
-                                               NIMBLE_PROPERTY::READ |
-                                               NIMBLE_PROPERTY::NOTIFY |
-                                               NIMBLE_PROPERTY::READ_ENC |
-                                               NIMBLE_PROPERTY::WRITE_ENC
-                                              );                                      
-    //pInputCharacteristic->setValue();
-    //pInputCharacteristic->setCallbacks(&chrCallbacks);
 
-    NimBLEDescriptor* pC01Ddsc = pInputCharacteristic->createDescriptor(
-                                               "2908", // Report Reference
-                                               NIMBLE_PROPERTY::READ |
-                                               NIMBLE_PROPERTY::NOTIFY |
-                                               NIMBLE_PROPERTY::READ_ENC |
-                                               NIMBLE_PROPERTY::WRITE_ENC,
-                                               20
-                                              );
-    uint8_t reportID = 0x01;
-    uint8_t desc1_val[] = { reportID, 0x01 }; // Report ID 1 を Input に設定
-	pC01Ddsc->setValue((uint8_t*) desc1_val, 2);
+    //HidService-HidControl
+    NimBLECharacteristic* pHidControlCharacteristic = pHidService->createCharacteristic("2A4C", NIMBLE_PROPERTY::WRITE_NR);// HID Control Point
+    pHidControlCharacteristic->setCallbacks(&chrCallbacks);
+
+    //HidService-protocolMode
+    NimBLECharacteristic* pProtocolModeCharacteristic = pHidService->createCharacteristic("2A4E",NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::READ); // Protocol Mode
+    const uint8_t pMode[] = { 0x01 }; // 0: Boot Protocol 1: Rport Protocol
+    pProtocolModeCharacteristic->setValue((uint8_t*) pMode, 1);
+    pProtocolModeCharacteristic->setCallbacks(&chrCallbacks);
+
+    //HidService-input
+    pInputCharacteristic = pHidService->createCharacteristic("2A4D", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::WRITE_ENC); // Report
+    NimBLEDescriptor* pC01Ddsc = pInputCharacteristic->createDescriptor( "2908", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::WRITE_ENC, 20); // Report Reference
+    uint8_t desc1_val[] = { 0x01, 0x01 }; // Report ID 1 を Input に設定
+    pC01Ddsc->setValue((uint8_t*) desc1_val, 2);
     pC01Ddsc->setCallbacks(&dscCallbacks);
 
     //HidService-input2 media port
-    NimBLECharacteristic* pInputCharacteristic2 = pHidService->createCharacteristic(
-                                               "2A4D", // Report
-                                               NIMBLE_PROPERTY::READ |
-                                               NIMBLE_PROPERTY::NOTIFY |
-                                               NIMBLE_PROPERTY::READ_ENC |
-                                               NIMBLE_PROPERTY::WRITE_ENC
-                                              );                                      
-
-    NimBLEDescriptor* pC01Ddsc2 = pInputCharacteristic2->createDescriptor(
-                                               "2908",
-                                               NIMBLE_PROPERTY::READ |
-                                               NIMBLE_PROPERTY::NOTIFY |
-                                               NIMBLE_PROPERTY::READ_ENC |
-                                               NIMBLE_PROPERTY::WRITE_ENC,
-                                               20
-                                              );
+    NimBLECharacteristic* pInputCharacteristic2 = pHidService->createCharacteristic("2A4D", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::WRITE_ENC); // Report
+    NimBLEDescriptor* pC01Ddsc2 = pInputCharacteristic2->createDescriptor("2908", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::WRITE_ENC, 20);
     uint8_t desc1_val2[] = { 0x02, 0x01 }; // Report ID 2 を Input に設定
-  pC01Ddsc2->setValue((uint8_t*) desc1_val2, 2);
+    pC01Ddsc2->setValue((uint8_t*) desc1_val2, 2);
     pC01Ddsc2->setCallbacks(&dscCallbacks);
+
+    // HidService-output
+    NimBLECharacteristic* pOutputCharacteristic = pHidService->createCharacteristic("2A4D", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::WRITE_ENC);
+    pOutputCharacteristic->setCallbacks(&chrCallbacks);
+    NimBLEDescriptor* pDesc3 = pOutputCharacteristic->createDescriptor("2908", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY | NIMBLE_PROPERTY::READ_ENC | NIMBLE_PROPERTY::WRITE_ENC, 20);
+    uint8_t desc1_val3[] = { 0x01, 0x02}; // Report ID 1 を Output に設定
+    pDesc3->setValue((uint8_t*) desc1_val3, 2);
 
     //BatteryService
     NimBLEService* pBatteryService = pServer->createService("180F");
-    //BatteryService-BatteryLevel
-    NimBLECharacteristic* pBatteryLevelCharacteristic = pBatteryService->createCharacteristic(
-                                               "2A19",
-                                               NIMBLE_PROPERTY::READ |
-                                               NIMBLE_PROPERTY::NOTIFY
-                                               );
+    NimBLECharacteristic* pBatteryLevelCharacteristic = pBatteryService->createCharacteristic("2A19", NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
     NimBLE2904* pBatteryLevelDescriptor = (NimBLE2904*)pBatteryLevelCharacteristic->createDescriptor("2904"); 
     pBatteryLevelDescriptor->setFormat(NimBLE2904::FORMAT_UTF8);
-	pBatteryLevelDescriptor->setNamespace(1);
-	pBatteryLevelDescriptor->setUnit(0x27ad);
+    pBatteryLevelDescriptor->setNamespace(1);
+    pBatteryLevelDescriptor->setUnit(0x27ad);
     pBatteryLevelDescriptor->setCallbacks(&dscCallbacks);
 
-    /** Start the services when finished creating all Characteristics and Descriptors */  
+    /** Start the services when finished creating all Characteristics and Descriptors */
     pDeviceInfoService->start();
     pHidService->start();
     pBatteryService->start();
 
     NimBLEAdvertising* pAdvertising = NimBLEDevice::getAdvertising();
-    /** Add the services to the advertisment data **/
-    // pAdvertising->setAppearance(HID_MOUSE); //HID_KEYBOARD / HID_MOUSE
     pAdvertising->setAppearance(HID_KEYBOARD); //HID_KEYBOARD / HID_MOUSE
     pAdvertising->addServiceUUID(pHidService->getUUID());
 
-    /** If your device is battery powered you may consider setting scan response
-     *  to false as it will extend battery life at the expense of less data sent.
-     */
     pAdvertising->setScanResponse(true);
     pAdvertising->start();
 
