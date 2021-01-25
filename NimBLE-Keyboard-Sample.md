@@ -1,5 +1,5 @@
 NimBLEになってからセキュリティの設定の仕方が変わったらしく下記が必要だったのと  
-```
+```c++
 NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND);
 ```
 <br/>
@@ -18,7 +18,7 @@ NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND);
 ただゴリゴリBLEのコードベタ書きなので参考程度にご参照下さい。  
   
 
-```
+```c++
 /**
  * NimBLE-Arduino HID Mouse
  */
