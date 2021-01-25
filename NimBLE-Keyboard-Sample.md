@@ -1,7 +1,27 @@
-`/**
+NimBLEになってからセキュリティの設定の仕方が変わったらしく下記が必要だったのと  
+```
+NimBLEDevice::setSecurityAuth(BLE_SM_PAIR_AUTHREQ_BOND);
+```
+<br/>
+<br/>
+それだけではダメだったので おそらく NimBLEHIDDevice クラスと NimBLESecurity クラスの中の動きが少し変わったのではないかという結論です。
+<br/>
+<br/>
+こちらのソースを参考に、ESP32-NimBLE-KeyboardのhidReportDescriptorで動かせるようにコードを変更しました。
+<br/>
+
+参考にしたソース：　https://gist.github.com/jins-tkomoda/dbc3d02198780a8b2ee2e2f04ba3c92b  
+<br/>
+<br/>
+こちらがiOSでもペアリング出来て、10秒おきに a を押すだけのサンプルソースです。
+<br/>
+ただゴリゴリBLEのコードベタ書きなので参考程度にご参照下さい。  
+  
+
+```
+/**
  * NimBLE-Arduino HID Mouse
  */
-// 参考 : https://gist.github.com/jins-tkomoda/dbc3d02198780a8b2ee2e2f04ba3c92b
 #include <NimBLEDevice.h>
 #include "HIDKeyboardTypes.h"
 #include "HIDTypes.h"
@@ -400,4 +420,5 @@ void loop() {
     }
     delay(2000);
     
-}`
+}
+```
